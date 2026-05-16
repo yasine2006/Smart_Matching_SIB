@@ -1,0 +1,36 @@
+[
+  {
+    "timestamp": "16/05/2026 23:13",
+    "projet": "DIAGNOSTIC",
+    "client": "Orange Maroc",
+    "ville": "Casablanca",
+    "dates": "16/05/2026 → 17/05/2026",
+    "equipe_ids": [
+      "EMP-002",
+      "EMP-010",
+      "EMP-007",
+      "EMP-011"
+    ],
+    "nb_missions": 4,
+    "vehicule_id": "VEH-001",
+    "materiel": [],
+    "total_missions_bd": 1202
+  },
+  {
+    "timestamp": "16/05/2026 23:10",
+    "projet": "PEPLINE",
+    "client": "Orange Maroc",
+    "ville": "Casablanca",
+    "dates": "18/06/2026 → 05/07/2026",
+    "equipe_ids": [
+      "EMP-001",
+      "EMP-007",
+      "EMP-011",
+      "EMP-014"
+    ],
+    "nb_missions": 4,
+    "vehicule_id": "VEH-003",
+    "materiel": [],
+    "total_missions_bd": 1198
+  }
+]

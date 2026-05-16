@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIB — Smart Matching</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0B0F; --bg2:#111318; --bg3:#181B22; --bg4:#1F232D;
+  --b1:rgba(255,255,255,.06); --b2:rgba(255,255,255,.1); --b3:rgba(255,255,255,.16);
+  --tx:#EEF0F6; --sub:#6B7280; --sub2:#9CA3AF;
+  --blue:#3B82F6; --blue2:#1D4ED8; --blue-glow:rgba(59,130,246,.15);
+  --green:#22C55E; --green-glow:rgba(34,197,94,.15);
+  --amber:#F59E0B; --amber-glow:rgba(245,158,11,.12);
+  --red:#EF4444; --purple:#8B5CF6; --teal:#0EA5E9;
+  --mono:'IBM Plex Mono',monospace; --sans:'Geist',sans-serif;
+  --r:10px; --r2:14px; --r3:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:14px;min-height:100vh}
+button{font-family:var(--sans);cursor:pointer}
+input,select,textarea{font-family:var(--sans);font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b3);border-radius:4px}
+
+/* ── TOPBAR ── */
+.top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;height:52px;
+  border-bottom:1px solid var(--b1);
+  position:sticky;top:0;z-index:50;
+  background:rgba(10,11,15,.92);backdrop-filter:blur(12px);
+}
+.logo{display:flex;align-items:center;gap:9px}
+.logo-sq{
+  width:28px;height:28px;border-radius:7px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:10px;color:white;font-weight:500;
+}
+.logo-name{font-weight:600;font-size:15px;letter-spacing:-.02em}
+.logo-tag{font-size:11px;color:var(--sub);margin-left:2px}
+.top-right{display:flex;align-items:center;gap:10px}
+.badge-model{
+  font-family:var(--mono);font-size:10px;color:var(--green);
+  background:var(--green-glow);border:1px solid rgba(34,197,94,.25);
+  padding:3px 9px;border-radius:20px;letter-spacing:.02em;
+}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 7px var(--amber);animation:p 2s infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── LAYOUT ── */
+.layout{display:flex;height:calc(100vh - 52px)}
+.sidebar{
+  width:56px;border-right:1px solid var(--b1);
+  display:flex;flex-direction:column;align-items:center;
+  padding:12px 0;gap:4px;
+}
+.sbi{
+  width:36px;height:36px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;cursor:pointer;transition:all .15s;color:var(--sub);
+}
+.sbi:hover{background:var(--bg3);color:var(--tx)}
+.sbi.active{background:var(--blue-glow);color:var(--blue)}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* ── PAGE ── */
+.page{display:none}.page.on{display:block}
+.ph{margin-bottom:20px}
+.pt{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.ps{color:var(--sub);font-size:12px;margin-top:3px}
+
+/* ── CARD ── */
+.card{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:20px}
+.card+.card{margin-top:12px}
+
+/* ── FORM ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-full{grid-column:1/-1}
+.fl{font-size:11px;color:var(--sub);margin-bottom:5px;font-weight:500;text-transform:uppercase;letter-spacing:.06em}
+.fi{
+  width:100%;background:var(--bg3);border:1px solid var(--b1);
+  border-radius:var(--r);padding:9px 12px;
+  color:var(--tx);outline:none;transition:all .15s;
+}
+.fi:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.fi::placeholder{color:var(--sub)}
+select.fi option{background:var(--bg3)}
+
+/* Skills tags input */
+.tags-wrap{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  background:var(--bg3);border:1px solid var(--b1);
+  border-radius:var(--r);padding:7px 10px;min-height:42px;
+  cursor:text;
+}
+.tags-wrap:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.tag{
+  display:flex;align-items:center;gap:5px;
+  background:var(--blue2);color:white;
+  font-size:12px;padding:3px 9px;border-radius:6px;font-weight:500;
+}
+.tag button{background:none;border:none;color:rgba(255,255,255,.7);font-size:13px;padding:0;line-height:1;cursor:pointer}
+.tag button:hover{color:white}
+#tagInput{
+  background:none;border:none;outline:none;color:var(--tx);
+  font-family:var(--sans);font-size:13px;min-width:120px;flex:1;
+  padding:1px 0;
+}
+.suggestions{
+  position:absolute;background:var(--bg4);border:1px solid var(--b2);
+  border-radius:var(--r);box-shadow:0 8px 32px rgba(0,0,0,.6);
+  z-index:100;width:100%;max-height:180px;overflow-y:auto;
+  display:none;
+}
+.suggestions.show{display:block}
+.sug-item{
+  padding:8px 12px;cursor:pointer;font-size:13px;
+  transition:background .1s;
+}
+.sug-item:hover{background:var(--bg3)}
+
+/* ── BTN ── */
+.btn{
+  padding:10px 20px;border:none;border-radius:var(--r);
+  font-size:13px;font-weight:500;transition:all .15s;
+  display:inline-flex;align-items:center;gap:7px;
+}
+.btn-primary{background:var(--blue2);color:white}
+.btn-primary:hover{background:var(--blue);transform:translateY(-1px);box-shadow:0 4px 16px rgba(59,130,246,.3)}
+.btn-success{background:linear-gradient(90deg,#15803d,#22c55e);color:white}
+.btn-success:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(34,197,94,.3)}
+.btn-outline{background:transparent;border:1px solid var(--b2);color:var(--sub2)}
+.btn-outline:hover{border-color:var(--b3);color:var(--tx)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none !important;box-shadow:none !important}
+.btn-lg{padding:13px 28px;font-size:14px;font-weight:600;width:100%}
+
+/* ── RESULTS ── */
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+@media(max-width:800px){.result-grid{grid-template-columns:1fr}}
+.slabel{font-size:10px;font-weight:500;color:var(--sub);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+
+/* Emp row */
+.emp-row{
+  display:flex;align-items:center;gap:11px;
+  background:var(--bg3);border:1px solid var(--b1);
+  border-radius:var(--r);padding:11px 13px;margin-bottom:7px;
+  transition:border-color .15s;
+}
+.emp-row.tl{border-color:rgba(139,92,246,.3);background:rgba(139,92,246,.05)}
+.emp-row.backup{opacity:.55}
+.emp-av{
+  width:34px;height:34px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:600;font-size:12px;flex-shrink:0;
+}
+.emp-av.tl{background:linear-gradient(135deg,#3b1060,#6d28d9);color:#c4b5fd}
+.emp-av.tech{background:linear-gradient(135deg,#1a3a5c,#1e40af);color:#93c5fd}
+.emp-info{flex:1;min-width:0}
+.emp-name{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emp-meta{font-size:11px;color:var(--sub);margin-top:1px}
+.emp-right{text-align:right;flex-shrink:0}
+.score-num{font-family:var(--mono);font-size:13px;font-weight:500}
+.score-bar-w{width:60px;height:4px;background:var(--bg);border-radius:2px;overflow:hidden;margin-top:3px}
+.score-bar-f{height:100%;border-radius:2px;transition:width .5s}
+.emp-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.etag{font-size:10px;background:var(--bg4);border:1px solid var(--b1);padding:2px 7px;border-radius:5px;color:var(--sub2)}
+
+/* Véhicule */
+.veh-box{
+  background:var(--bg3);border:1px solid var(--b1);
+  border-radius:var(--r);padding:14px 16px;
+  display:flex;align-items:center;gap:14px;
+}
+.veh-ico{font-size:28px}
+.veh-name{font-weight:500;font-size:14px}
+.veh-details{font-size:11px;color:var(--sub);margin-top:3px}
+
+/* Matériel */
+.mat-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 0;border-bottom:1px solid var(--b1);
+}
+.mat-row:last-child{border-bottom:none}
+.mat-name{font-size:13px}
+.mat-qte{font-family:var(--mono);font-size:12px;color:var(--sub2)}
+.mat-check{
+  width:28px;height:28px;border-radius:7px;
+  background:var(--bg3);border:1px solid var(--b1);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:14px;transition:all .15s;flex-shrink:0;
+}
+.mat-check.on{background:var(--green-glow);border-color:rgba(34,197,94,.4);color:var(--green)}
+
+/* Finance */
+.fin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.fin-box{
+  background:var(--bg3);border:1px solid var(--b1);
+  border-radius:var(--r);padding:12px;text-align:center;
+}
+.fin-val{font-family:var(--mono);font-size:15px;font-weight:500}
+.fin-lbl{font-size:11px;color:var(--sub);margin-top:2px}
+
+/* Alert success */
+.alert{
+  padding:12px 16px;border-radius:var(--r);font-size:13px;
+  display:flex;align-items:flex-start;gap:10px;margin-bottom:14px;
+}
+.alert.success{background:var(--green-glow);border:1px solid rgba(34,197,94,.3);color:var(--green)}
+.alert.error  {background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--red)}
+.alert.info   {background:var(--blue-glow);border:1px solid rgba(59,130,246,.3);color:var(--teal)}
+.alert.hidden{display:none}
+
+/* Loading */
+.spin{
+  width:32px;height:32px;border:2px solid var(--b2);border-top-color:var(--blue);
+  border-radius:50%;animation:spin .7s linear infinite;margin:32px auto;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:20px;right:20px;z-index:999;
+  background:var(--bg4);border:1px solid var(--b2);
+  border-radius:12px;padding:13px 18px;font-size:13px;
+  max-width:320px;transform:translateY(50px);opacity:0;transition:all .25s;
+}
+.toast.on{transform:translateY(0);opacity:1}
+.toast.ok{border-color:rgba(34,197,94,.4)}
+.toast.ko{border-color:rgba(239,68,68,.4)}
+
+/* Stat cards */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:20px}
+.sc{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:14px 16px;position:relative;overflow:hidden}
+.sc::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.sc.b::after{background:var(--blue)}.sc.g::after{background:var(--green)}
+.sc.a::after{background:var(--amber)}.sc.p::after{background:var(--purple)}
+.sc-val{font-size:24px;font-weight:600;font-family:var(--mono)}
+.sc-lbl{font-size:11px;color:var(--sub);margin-top:2px}
+
+/* Log */
+.log-item{
+  padding:10px 14px;border-bottom:1px solid var(--b1);font-size:12px;
+  display:flex;gap:12px;align-items:flex-start;
+}
+.log-dot{width:6px;height:6px;border-radius:50%;background:var(--green);margin-top:5px;flex-shrink:0}
+.log-item:last-child{border-bottom:none}
+
+/* Divider */
+.div{height:1px;background:var(--b1);margin:16px 0}
+
+/* Step indicator */
+.steps{display:flex;align-items:center;gap:0;margin-bottom:24px}
+.step{
+  display:flex;align-items:center;gap:8px;font-size:12px;
+  padding:6px 14px;border-radius:20px;transition:all .2s;
+  color:var(--sub);font-weight:500;
+}
+.step.done{color:var(--green)}
+.step.active{color:var(--blue);background:var(--blue-glow)}
+.step-num{
+  width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:600;background:var(--bg3);flex-shrink:0;
+}
+.step.done .step-num{background:var(--green);color:white}
+.step.active .step-num{background:var(--blue);color:white}
+.step-sep{flex:1;height:1px;background:var(--b1);margin:0 4px}
+
+/* material qty input */
+.mat-qte-input{
+  width:48px;background:var(--bg);border:1px solid var(--b1);
+  border-radius:6px;padding:3px 6px;color:var(--tx);
+  font-family:var(--mono);font-size:12px;text-align:center;
+}
+
+/* ── MANUEL MODE ── */
+.mode-toggle{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:var(--bg3);border:1px solid var(--b1);
+  border-radius:var(--r);margin-bottom:16px;cursor:pointer;
+  transition:all .2s;user-select:none;
+}
+.mode-toggle:hover{border-color:var(--b2)}
+.mode-toggle.on{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.3)}
+.toggle-sw{
+  width:36px;height:20px;border-radius:20px;background:var(--bg4);
+  border:1px solid var(--b2);position:relative;transition:all .2s;flex-shrink:0;
+}
+.toggle-sw::after{
+  content:'';position:absolute;left:2px;top:2px;
+  width:14px;height:14px;border-radius:50%;background:var(--sub);
+  transition:all .2s;
+}
+.mode-toggle.on .toggle-sw{background:rgba(245,158,11,.2);border-color:var(--amber)}
+.mode-toggle.on .toggle-sw::after{left:18px;background:var(--amber)}
+.toggle-lbl{font-size:13px;font-weight:500}
+.toggle-sub{font-size:11px;color:var(--sub);margin-left:auto}
+
+/* selectable emp card */
+.emp-row.selectable{cursor:pointer;position:relative}
+.emp-row.selectable:hover{border-color:var(--b3);background:var(--bg4)}
+.emp-row.sel-tl{border-color:rgba(139,92,246,.6)!important;background:rgba(139,92,246,.1)!important}
+.emp-row.sel-tech{border-color:rgba(59,130,246,.5)!important;background:rgba(59,130,246,.08)!important}
+.emp-row.sel-disabled{opacity:.3;pointer-events:none}
+.sel-badge{
+  position:absolute;top:8px;right:8px;
+  font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;
+}
+.sel-badge.tl{background:var(--purple);color:white}
+.sel-badge.tech{background:var(--blue2);color:white}
+
+/* manual pool */
+.manual-pool{
+  background:var(--bg3);border:1px solid var(--b1);
+  border-radius:var(--r2);padding:14px;margin-top:12px;
+}
+.pool-title{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px}
+.pool-hint{font-size:11px;color:var(--amber);margin-bottom:10px;padding:7px 10px;background:var(--amber-glow);border-radius:6px}
+.manual-counter{
+  display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;
+}
+.mc-box{
+  background:var(--bg4);border:1px solid var(--b1);border-radius:8px;
+  padding:7px 12px;font-size:12px;display:flex;align-items:center;gap:6px;
+}
+.mc-num{font-family:var(--mono);font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- TOP -->
+<div class="top">
+  <div class="logo">
+    <div class="logo-sq">SIB</div>
+    <span class="logo-name">Smart Matching</span>
+    <span class="logo-tag">· IA Affectation</span>
+  </div>
+  <div class="top-right">
+    <span class="badge-model">● XGBoost V2</span>
+    <span class="pulse"></span>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR icons -->
+  <nav class="sidebar">
+    <div class="sbi active" title="Affecter" onclick="nav('affecter',this)">⚡</div>
+    <div class="sbi" title="Tableau de bord" onclick="nav('dashboard',this)">⊞</div>
+    <div class="sbi" title="Équipe" onclick="nav('equipe',this)">👥</div>
+    <div class="sbi" title="Historique" onclick="nav('log',this)">📋</div>
+  </nav>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ════════════ PAGE : AFFECTER ════════════ -->
+    <div class="page on" id="page-affecter">
+      <div class="ph">
+        <div class="pt">Nouvelle affectation</div>
+        <div class="ps">Renseignez le projet → l'IA sélectionne la meilleure équipe</div>
+      </div>
+
+      <!-- Steps -->
+      <div class="steps">
+        <div class="step active" id="s1"><span class="step-num">1</span> Projet</div>
+        <div class="step-sep"></div>
+        <div class="step" id="s2"><span class="step-num">2</span> Matching</div>
+        <div class="step-sep"></div>
+        <div class="step" id="s3"><span class="step-num">3</span> Validation</div>
+      </div>
+
+      <!-- FORM -->
+      <div class="card" id="formCard">
+        <div id="formAlert" class="alert hidden"></div>
+        <div class="form-grid">
+          <div class="form-full">
+            <div class="fl">Intitulé du projet *</div>
+            <input class="fi" id="f-intitule" placeholder="ex: Déploiement FTTH Casablanca Nord">
+          </div>
+          <div>
+            <div class="fl">Client</div>
+            <select class="fi" id="f-client">
+              <option>INWI</option><option>IAM</option><option>Orange Maroc</option>
+              <option>Wana</option><option>Privé</option><option>Autre</option>
+            </select>
+          </div>
+          <div>
+            <div class="fl">Ville d'intervention</div>
+            <select class="fi" id="f-ville">
+              <option>Casablanca</option><option>Rabat</option><option>Tanger</option>
+              <option>Fès</option><option>Marrakech</option><option>Agadir</option>
+              <option>Oujda</option><option>Laayoune</option>
+            </select>
+          </div>
+          <div>
+            <div class="fl">Date de début *</div>
+            <input type="date" class="fi" id="f-debut">
+          </div>
+          <div>
+            <div class="fl">Date de fin *</div>
+            <input type="date" class="fi" id="f-fin">
+          </div>
+          <div>
+            <div class="fl">Nombre de techniciens *</div>
+            <input type="number" class="fi" id="f-nbtech" min="1" max="10" value="3">
+          </div>
+          <div>
+            <div class="fl">Budget TJM max (MAD/j)</div>
+            <input type="number" class="fi" id="f-budget" value="650">
+          </div>
+          <div class="form-full" style="position:relative">
+            <div class="fl">Compétences requises *</div>
+            <div class="tags-wrap" id="tagsWrap" onclick="document.getElementById('tagInput').focus()">
+              <input id="tagInput" placeholder="Tapez une compétence...">
+            </div>
+            <div class="suggestions" id="suggestions"></div>
+          </div>
+          <div class="form-full">
+            <div class="fl">Numéro PO (optionnel)</div>
+            <input class="fi" id="f-po" placeholder="PO-2026-XXX">
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px">
+          <button class="btn btn-primary" onclick="lancerMatch()">⚡ Lancer le matching IA</button>
+          <button class="btn btn-outline" onclick="resetForm()">✕ Reset</button>
+        </div>
+      </div>
+
+      <!-- LOADING -->
+      <div id="matchLoading" style="display:none">
+        <div class="spin"></div>
+        <div style="text-align:center;color:var(--sub);font-size:13px;margin-top:-16px">Analyse en cours…</div>
+      </div>
+
+      <!-- RESULTS -->
+      <div id="matchResults" style="display:none">
+        <div class="div"></div>
+
+        <!-- Alert summary -->
+        <div class="alert info" id="matchSummary"></div>
+
+        <!-- TOGGLE MANUEL -->
+        <div class="mode-toggle" id="modeToggle" onclick="toggleManuel()">
+          <div class="toggle-sw" id="toggleSw"></div>
+          <div>
+            <div class="toggle-lbl">Mode manuel</div>
+            <div style="font-size:11px;color:var(--sub);margin-top:1px">Cliquez pour sélectionner vous-même l'équipe parmi les propositions IA</div>
+          </div>
+          <span class="toggle-sub" id="modeLabel">IA auto</span>
+        </div>
+
+        <div class="result-grid">
+          <!-- LEFT: équipe -->
+          <div>
+            <div class="slabel">👑 Team Leader</div>
+            <div id="r-tl"></div>
+            <div class="slabel" style="margin-top:16px">👷 Techniciens</div>
+            <div id="r-techs"></div>
+            <div class="slabel" style="margin-top:16px">⚠️ Backups</div>
+            <div id="r-backups"></div>
+
+            <!-- POOL MANUEL (caché par défaut) -->
+            <div class="manual-pool" id="manualPool" style="display:none">
+              <div class="pool-title">Sélection manuelle — tous les disponibles</div>
+              <div class="pool-hint" id="poolHint">Sélectionnez 1 TL + techniciens</div>
+              <div class="manual-counter" id="manualCounter"></div>
+              <div id="r-pool"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT: ressources -->
+          <div>
+            <div class="slabel">🚗 Véhicule disponible</div>
+            <div id="r-veh"></div>
+
+            <div class="slabel" style="margin-top:16px">📦 Matériel à allouer</div>
+            <div id="r-mat"></div>
+
+            <div class="slabel" style="margin-top:16px">💰 Finances</div>
+            <div id="r-fin"></div>
+          </div>
+        </div>
+
+        <!-- VALIDATE -->
+        <div class="div"></div>
+        <div style="background:var(--bg2);border:1px solid var(--b1);border-radius:var(--r2);padding:16px">
+          <div style="font-size:12px;color:var(--sub);margin-bottom:12px">
+            En validant, le système va automatiquement :
+            <span style="color:var(--tx)"> bloquer les disponibilités · affecter le véhicule · mettre à jour le stock · créer les missions dans la base de données</span>
+          </div>
+          <button class="btn btn-success btn-lg" id="btnVal" onclick="valider()">
+            ✅ Valider l'affectation
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════ PAGE : DASHBOARD ════════════ -->
+    <div class="page" id="page-dashboard">
+      <div class="ph"><div class="pt">Tableau de bord</div><div class="ps">Vue d'ensemble en temps réel</div></div>
+      <div class="stats-row">
+        <div class="sc b"><div class="sc-val" id="d-dispo">…</div><div class="sc-lbl">Disponibles aujourd'hui</div></div>
+        <div class="sc a"><div class="sc-val" id="d-mission">…</div><div class="sc-lbl">En mission</div></div>
+        <div class="sc g"><div class="sc-val" id="d-missions-total">…</div><div class="sc-lbl">Missions totales</div></div>
+        <div class="sc p"><div class="sc-val" id="d-affec">…</div><div class="sc-lbl">Affectations IA</div></div>
+      </div>
+      <div class="card">
+        <div class="slabel">Dernières affectations</div>
+        <div id="d-log"><div class="spin"></div></div>
+      </div>
+    </div>
+
+    <!-- ════════════ PAGE : ÉQUIPE ════════════ -->
+    <div class="page" id="page-equipe">
+      <div class="ph"><div class="pt">Équipe terrain</div><div class="ps">Disponibilités mises à jour automatiquement</div></div>
+      <div class="card">
+        <div id="equipeTable"><div class="spin"></div></div>
+      </div>
+    </div>
+
+    <!-- ════════════ PAGE : LOG ════════════ -->
+    <div class="page" id="page-log">
+      <div class="ph"><div class="pt">Historique affectations</div><div class="ps">Toutes les affectations validées par le système IA</div></div>
+      <div class="card">
+        <div id="logContainer"><div class="spin"></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════════
+let currentResult = null;
+let selectedTags  = [];
+let allSkills     = [];
+let matChoices    = {};   // id → qte_utilisee
+
+// ══════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════════════
+function nav(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.sbi').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('on');
+  el.classList.add('active');
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'equipe')    loadEquipe();
+  if (page === 'log')       loadLog();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════════════
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast on ' + type;
+  setTimeout(() => t.classList.remove('on'), 3500);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  SKILLS TAGS INPUT
+// ══════════════════════════════════════════════════════════════
+async function loadSkills() {
+  const r = await fetch('/api/competences');
+  allSkills = await r.json();
+}
+loadSkills();
+
+const tagInput = document.getElementById('tagInput');
+const sugBox   = document.getElementById('suggestions');
+const tagsWrap = document.getElementById('tagsWrap');
+
+tagInput.addEventListener('input', () => {
+  const q = tagInput.value.trim().toLowerCase();
+  if (!q) { sugBox.classList.remove('show'); return; }
+  const hits = allSkills.filter(s => s.toLowerCase().includes(q) && !selectedTags.includes(s)).slice(0, 8);
+  if (!hits.length) { sugBox.classList.remove('show'); return; }
+  sugBox.innerHTML = hits.map(s => `<div class="sug-item" onclick="addTag('${s}')">${s}</div>`).join('');
+  sugBox.classList.add('show');
+});
+
+tagInput.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ',') && tagInput.value.trim()) {
+    e.preventDefault();
+    addTag(tagInput.value.trim());
+  }
+  if (e.key === 'Backspace' && !tagInput.value && selectedTags.length) {
+    removeTag(selectedTags[selectedTags.length - 1]);
+  }
+});
+
+document.addEventListener('click', e => {
+  if (!tagsWrap.contains(e.target)) sugBox.classList.remove('show');
+});
+
+function addTag(s) {
+  s = s.replace(/,/g,'').trim();
+  if (!s || selectedTags.includes(s)) return;
+  selectedTags.push(s);
+  renderTags();
+  tagInput.value = '';
+  sugBox.classList.remove('show');
+}
+
+function removeTag(s) {
+  selectedTags = selectedTags.filter(t => t !== s);
+  renderTags();
+}
+
+function renderTags() {
+  const existing = tagsWrap.querySelectorAll('.tag');
+  existing.forEach(t => t.remove());
+  const fragment = document.createDocumentFragment();
+  selectedTags.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'tag';
+    div.innerHTML = `${s}<button onclick="removeTag('${s}')">×</button>`;
+    fragment.appendChild(div);
+  });
+  tagsWrap.insertBefore(fragment, tagInput);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════════════
+function setStep(n) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('s'+i);
+    el.classList.remove('active','done');
+    if (i < n)  el.classList.add('done');
+    if (i === n) el.classList.add('active');
+  });
+}
+
+function scoreColor(s) {
+  if (s >= 70) return 'var(--green)';
+  if (s >= 45) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function empCard(emp, isTL, isBackup=false) {
+  const init = emp.nom.split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+  const sc = Math.round(emp.score);
+  const col = scoreColor(sc);
+  const skills = (emp.competences||'').split(',').slice(0,3).map(s=>`<span class="etag">${s.trim()}</span>`).join('');
+  return `
+    <div class="emp-row ${isTL?'tl':''} ${isBackup?'backup':''}">
+      <div class="emp-av ${isTL?'tl':'tech'}">${init}</div>
+      <div class="emp-info">
+        <div class="emp-name">${emp.nom}${isBackup?' <span style="font-size:10px;color:var(--sub)">(backup)</span>':''}</div>
+        <div class="emp-meta">${isTL?'👑 Team Leader':'👷 Technicien'} · ${emp.ville} · ${emp.expertise}</div>
+        <div class="emp-tags">
+          <span class="etag">${emp.tjm} MAD/j</span>
+          <span class="etag">⭐ ${emp.perf}/5</span>
+          <span class="etag">${emp.nb_missions} missions</span>
+          ${emp.permis ? '<span class="etag" style="color:var(--green)">✓ Permis</span>':''}
+          ${skills}
+        </div>
+      </div>
+      <div class="emp-right">
+        <div class="score-num" style="color:${col}">${sc}%</div>
+        <div class="score-bar-w"><div class="score-bar-f" style="width:${Math.min(sc,100)}%;background:${col}"></div></div>
+      </div>
+    </div>`;
+}
+
+function alert_box(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = 'alert ' + type;
+  el.textContent = msg;
+}
+function hide_alert(id) { document.getElementById(id).className = 'alert hidden'; }
+
+// ══════════════════════════════════════════════════════════════
+//  MATCH
+// ══════════════════════════════════════════════════════════════
+async function lancerMatch() {
+  hide_alert('formAlert');
+
+  const intitule = document.getElementById('f-intitule').value.trim();
+  const debut    = document.getElementById('f-debut').value;
+  const fin      = document.getElementById('f-fin').value;
+  const nbtech   = parseInt(document.getElementById('f-nbtech').value);
+
+  if (!intitule) { alert_box('formAlert','⚠️ Veuillez saisir l\'intitulé du projet','error'); return; }
+  if (!debut || !fin) { alert_box('formAlert','⚠️ Les dates sont obligatoires','error'); return; }
+  if (selectedTags.length === 0) { alert_box('formAlert','⚠️ Ajoutez au moins une compétence requise','error'); return; }
+  if (new Date(fin) <= new Date(debut)) { alert_box('formAlert','⚠️ La date de fin doit être après la date de début','error'); return; }
+
+  // Format dates DD/MM/YYYY for backend
+  const fmtDate = d => { const p = d.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+
+  document.getElementById('matchLoading').style.display  = 'block';
+  document.getElementById('matchResults').style.display  = 'none';
+  document.getElementById('formCard').style.display      = 'none';
+  setStep(2);
+
+  try {
+    const res = await fetch('/api/match', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        intitule, client: document.getElementById('f-client').value,
+        ville: document.getElementById('f-ville').value,
+        date_debut: fmtDate(debut), date_fin: fmtDate(fin),
+        nb_tech: nbtech, competences: selectedTags.join(', '),
+        budget: parseFloat(document.getElementById('f-budget').value),
+      })
+    });
+    const data = await res.json();
+    document.getElementById('matchLoading').style.display = 'none';
+
+    if (data.error) {
+      document.getElementById('formCard').style.display = 'block';
+      alert_box('formAlert', '⚠️ ' + data.error, 'error');
+      setStep(1);
+      return;
+    }
+
+    currentResult = data;
+    renderResults(data);
+    document.getElementById('matchResults').style.display = 'block';
+    setStep(3);
+    document.getElementById('matchResults').scrollIntoView({behavior:'smooth'});
+
+  } catch(e) {
+    document.getElementById('matchLoading').style.display = 'none';
+    document.getElementById('formCard').style.display = 'block';
+    alert_box('formAlert', '⚠️ Erreur réseau: ' + e.message, 'error');
+    setStep(1);
+  }
+}
+
+function renderResults(data) {
+  const nb = data.equipe.length;
+  const dur = data.finances.nb_jours;
+  document.getElementById('matchSummary').innerHTML =
+    `ℹ️ <strong>${nb} personnes sélectionnées</strong> pour ${data.projet.intitule} · ${dur} jours · Marge projetée : <strong>${data.finances.marge}%</strong>`;
+
+  // Équipe
+  const tl = data.equipe.filter((_,i)=>i===0);
+  const techs = data.equipe.filter((_,i)=>i>0);
+  document.getElementById('r-tl').innerHTML    = tl.map(e => empCard(e,true)).join('');
+  document.getElementById('r-techs').innerHTML = techs.map(e => empCard(e,false)).join('');
+  const bups = [...(data.backups.tl||[]).map(e=>({...e,_tl:true})), ...(data.backups.techs||[])];
+  document.getElementById('r-backups').innerHTML = bups.length
+    ? bups.map(e => empCard(e, e._tl||false, true)).join('')
+    : '<div style="color:var(--sub);font-size:12px;padding:8px 0">Aucun backup disponible</div>';
+
+  // Véhicule
+  const vel = document.getElementById('r-veh');
+  if (data.vehicule) {
+    vel.innerHTML = `
+      <div class="veh-box">
+        <div class="veh-ico">🚙</div>
+        <div>
+          <div class="veh-name">${data.vehicule.modele}</div>
+          <div class="veh-details">${data.vehicule.immat} · ${data.vehicule.places} places · Jawaz: ${data.vehicule.jawaz}</div>
+          <div class="veh-details">Prochaine visite: ${data.vehicule.visite || '—'}</div>
+        </div>
+      </div>`;
+  } else {
+    vel.innerHTML = '<div style="color:var(--sub);font-size:12px">Aucun véhicule disponible</div>';
+  }
+
+  // Matériel avec sélection quantités
+  matChoices = {};
+  const mel = document.getElementById('r-mat');
+  if (data.materiel && data.materiel.length > 0) {
+    mel.innerHTML = data.materiel.slice(0,8).map(m => {
+      const def = m.besoin === 1 ? Math.min(nb, m.quantite) : 0;
+      matChoices[m.id] = def;
+      return `
+        <div class="mat-row">
+          <div>
+            <div class="mat-name">${m.nom}</div>
+            <div class="mat-qte">Disponible: ${m.quantite}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="number" class="mat-qte-input" id="mat-${m.id}"
+              min="0" max="${m.quantite}" value="${def}"
+              onchange="matChoices['${m.id}']=parseInt(this.value)||0">
+            <span class="mat-qte">/ ${m.quantite}</span>
+          </div>
+        </div>`;
+    }).join('');
+  } else {
+    mel.innerHTML = '<div style="color:var(--sub);font-size:12px">Aucun matériel enregistré</div>';
+  }
+
+  // Finances
+  const m = data.finances;
+  const margeColor = m.marge > 20 ? 'var(--green)' : m.marge > 0 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('r-fin').innerHTML = `
+    <div class="fin-grid">
+      <div class="fin-box"><div class="fin-val">${m.tjm_total} MAD</div><div class="fin-lbl">TJM équipe/j</div></div>
+      <div class="fin-box"><div class="fin-val">${m.nb_jours}j</div><div class="fin-lbl">Durée</div></div>
+      <div class="fin-box"><div class="fin-val" style="color:${margeColor}">${m.marge}%</div><div class="fin-lbl">Marge</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--sub);text-align:center">
+      Coût équipe estimé : ${m.cout.toLocaleString()} MAD
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  VALIDER
+// ══════════════════════════════════════════════════════════════
+async function valider() {
+  if (!currentResult) return;
+  const btn = document.getElementById('btnVal');
+  btn.disabled = true;
+  btn.textContent = '⏳ Validation en cours…';
+
+  // Mode manuel : utiliser la sélection manuelle
+  let equipeIds;
+  if (manuelMode) {
+    if (!manuelTL) { toast('⚠️ Sélectionnez un Team Leader', 'ko'); btn.disabled=false; btn.textContent='✅ Valider l\'affectation'; return; }
+    if (manuelTechs.length !== currentResult.projet.nb_tech) { toast(`⚠️ Sélectionnez ${currentResult.projet.nb_tech} techniciens`, 'ko'); btn.disabled=false; btn.textContent='✅ Valider l\'affectation'; return; }
+    equipeIds = [manuelTL, ...manuelTechs];
+  } else {
+    equipeIds = currentResult.equipe.map(e => e.id);
+  }
+  const vehiculeId = currentResult.vehicule?.id || null;
+  const materielPayload = Object.entries(matChoices)
+    .filter(([,v]) => v > 0)
+    .map(([id, qte]) => ({ id, qte_utilisee: qte }));
+
+  try {
+    const r = await fetch('/api/valider', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        projet: currentResult.projet,
+        equipe_ids: equipeIds,
+        vehicule_id: vehiculeId,
+        materiel: materielPayload,
+      })
+    });
+    const d = await r.json();
+
+    if (d.success) {
+      setStep(3);
+      document.getElementById('matchResults').innerHTML = `
+        <div style="padding:32px;text-align:center">
+          <div style="font-size:40px;margin-bottom:12px">✅</div>
+          <div style="font-size:18px;font-weight:600;margin-bottom:8px">Affectation validée !</div>
+          <div style="color:var(--sub);font-size:13px;line-height:1.8">
+            ${d.updates.employes_bloques} employés bloqués sur la période<br>
+            ${d.updates.missions_creees} missions créées en base de données<br>
+            ${d.updates.vehicule_affecte ? '🚗 Véhicule marqué en mission<br>' : ''}
+            ${d.updates.materiel_retire > 0 ? `📦 ${d.updates.materiel_retire} articles retirés du stock<br>` : ''}
+            Total missions historique : <strong style="color:var(--green)">${d.updates.total_missions_bd}</strong>
+          </div>
+          <div style="margin-top:20px;display:flex;gap:10px;justify-content:center">
+            <button class="btn btn-primary" onclick="resetForm()">➕ Nouvelle affectation</button>
+            <button class="btn btn-outline" onclick="nav('log',document.querySelectorAll('.sbi')[3])">📋 Voir l'historique</button>
+          </div>
+        </div>`;
+      toast('✅ Affectation validée — base de données mise à jour', 'ok');
+    } else {
+      toast('❌ ' + (d.error || 'Erreur'), 'ko');
+      btn.disabled = false;
+      btn.textContent = '✅ Valider l\'affectation';
+    }
+  } catch(e) {
+    toast('❌ Erreur réseau: ' + e.message, 'ko');
+    btn.disabled = false;
+    btn.textContent = '✅ Valider l\'affectation';
+  }
+}
+
+function resetForm() {
+  currentResult = null;
+  selectedTags  = [];
+  matChoices    = {};
+  manuelMode    = false;
+  manuelTL      = null;
+  manuelTechs   = [];
+  allCandidats  = [];
+  document.getElementById('modeToggle').classList.remove('on');
+  document.getElementById('modeLabel').textContent = 'IA auto';
+  document.getElementById('manualPool').style.display = 'none';
+  document.getElementById('f-intitule').value = '';
+  document.getElementById('f-debut').value    = '';
+  document.getElementById('f-fin').value      = '';
+  document.getElementById('f-nbtech').value   = '3';
+  document.getElementById('f-budget').value   = '650';
+  renderTags();
+  document.getElementById('formCard').style.display    = 'block';
+  document.getElementById('matchLoading').style.display= 'none';
+  document.getElementById('matchResults').style.display= 'none';
+  hide_alert('formAlert');
+  setStep(1);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ══════════════════════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    const [dispoRes, logRes] = await Promise.all([fetch('/api/disponibles'), fetch('/api/log')]);
+    const dispos = await dispoRes.json();
+    const logs   = await logRes.json();
+
+    const nb_dispo  = dispos.filter(e => e.dispo).length;
+    const nb_mis    = dispos.filter(e => !e.dispo).length;
+    const nb_ia     = logs.length;
+    const nb_total  = logs.reduce((a,l) => a + (l.total_missions_bd || 0), 0);
+
+    document.getElementById('d-dispo').textContent = nb_dispo;
+    document.getElementById('d-mission').textContent = nb_mis;
+    document.getElementById('d-missions-total').textContent = logs[0]?.total_missions_bd || '—';
+    document.getElementById('d-affec').textContent = nb_ia;
+
+    const logEl = document.getElementById('d-log');
+    if (!logs.length) {
+      logEl.innerHTML = '<div style="color:var(--sub);font-size:12px;padding:8px 0">Aucune affectation enregistrée.</div>';
+    } else {
+      logEl.innerHTML = logs.slice(0,5).map(l => `
+        <div class="log-item">
+          <div class="log-dot"></div>
+          <div>
+            <strong>${l.projet}</strong> — ${l.client} · ${l.ville}<br>
+            <span style="color:var(--sub)">${l.dates} · ${l.equipe_ids?.length || 0} personnes · ${l.timestamp}</span>
+          </div>
+        </div>`).join('');
+    }
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ÉQUIPE
+// ══════════════════════════════════════════════════════════════
+async function loadEquipe() {
+  try {
+    const r = await fetch('/api/disponibles');
+    const emps = await r.json();
+    const container = document.getElementById('equipeTable');
+    container.innerHTML = `
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr>
+          <th style="text-align:left;padding:7px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--sub);border-bottom:1px solid var(--b1)">Employé</th>
+          <th style="text-align:left;padding:7px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--sub);border-bottom:1px solid var(--b1)">Rôle</th>
+          <th style="text-align:left;padding:7px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--sub);border-bottom:1px solid var(--b1)">Statut</th>
+        </tr></thead>
+        <tbody>${emps.map(e => `
+          <tr>
+            <td style="padding:10px 12px;border-bottom:1px solid var(--b1)">
+              <strong>${e.nom}</strong>
+              <span style="font-size:10px;color:var(--sub);margin-left:6px">${e.id}</span>
+            </td>
+            <td style="padding:10px 12px;border-bottom:1px solid var(--b1);color:var(--sub2)">${e.role}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid var(--b1)">
+              ${e.dispo
+                ? '<span style="color:var(--green)">● Disponible</span>'
+                : '<span style="color:var(--amber)">● En mission</span>'}
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  LOG
+// ══════════════════════════════════════════════════════════════
+async function loadLog() {
+  try {
+    const r = await fetch('/api/log');
+    const logs = await r.json();
+    const container = document.getElementById('logContainer');
+    if (!logs.length) {
+      container.innerHTML = '<div style="color:var(--sub);font-size:12px;padding:8px 0">Aucune affectation enregistrée.</div>';
+      return;
+    }
+    container.innerHTML = logs.map(l => `
+      <div class="log-item">
+        <div class="log-dot"></div>
+        <div style="flex:1">
+          <div><strong>${l.projet}</strong> — ${l.client} · ${l.ville}</div>
+          <div style="color:var(--sub);margin-top:3px;font-size:11px">
+            📅 ${l.dates}<br>
+            👥 Équipe: ${(l.equipe_ids||[]).join(', ')}<br>
+            📁 ${l.nb_missions} missions créées · Total BD: <strong style="color:var(--teal)">${l.total_missions_bd}</strong>
+            ${l.vehicule_id ? `· 🚗 ${l.vehicule_id}` : ''}<br>
+            🕐 ${l.timestamp}
+          </div>
+        </div>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+// Init date min = today
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('f-debut').min = today;
+document.getElementById('f-fin').min   = today;
+document.getElementById('f-debut').addEventListener('change', function() {
+  document.getElementById('f-fin').min = this.value;
+});
+
+// ══════════════════════════════════════════════════════════════
+//  MODE MANUEL
+// ══════════════════════════════════════════════════════════════
+let manuelMode    = false;
+let manuelTL      = null;   // id employé sélectionné comme TL
+let manuelTechs   = [];     // ids techniciens sélectionnés
+let allCandidats  = [];     // tous les candidats retournés par l'API
+
+function toggleManuel() {
+  manuelMode = !manuelMode;
+  const toggle = document.getElementById('modeToggle');
+  const label  = document.getElementById('modeLabel');
+  const pool   = document.getElementById('manualPool');
+
+  toggle.classList.toggle('on', manuelMode);
+  label.textContent = manuelMode ? 'Manuel actif' : 'IA auto';
+
+  if (manuelMode) {
+    // Afficher la sélection IA en grisé + montrer le pool
+    pool.style.display = 'block';
+    manuelTL     = null;
+    manuelTechs  = [];
+    renderPool();
+    updateEquipeManuelle();
+    pool.scrollIntoView({behavior:'smooth', block:'nearest'});
+  } else {
+    // Revenir à la sélection IA
+    pool.style.display = 'none';
+    manuelTL    = null;
+    manuelTechs = [];
+    if (currentResult) {
+      const tl    = currentResult.equipe.filter((_,i)=>i===0);
+      const techs = currentResult.equipe.filter((_,i)=>i>0);
+      document.getElementById('r-tl').innerHTML    = tl.map(e => empCard(e,true)).join('');
+      document.getElementById('r-techs').innerHTML = techs.map(e => empCard(e,false)).join('');
+    }
+    updateCounter();
+  }
+}
+
+function renderPool() {
+  if (!currentResult) return;
+  const nbTech = currentResult.projet.nb_tech;
+
+  // Construire la liste complète : équipe IA + backups (tous les disponibles scorés)
+  const equipe  = currentResult.equipe || [];
+  const bupTL   = currentResult.backups?.tl   || [];
+  const bupTech = currentResult.backups?.techs || [];
+
+  // TL disponibles
+  const tlPool   = [equipe[0], ...bupTL].filter(Boolean);
+  // Tech disponibles
+  const techPool = [...equipe.slice(1), ...bupTech].filter(Boolean);
+
+  allCandidats = { tl: tlPool, techs: techPool, nbTech };
+
+  const poolEl = document.getElementById('r-pool');
+  let html = '';
+
+  if (tlPool.length > 0) {
+    html += `<div class="slabel" style="margin-top:8px">TL disponibles (cliquez pour sélectionner)</div>`;
+    html += tlPool.map(e => empCardSelectable(e, 'tl')).join('');
+  }
+  if (techPool.length > 0) {
+    html += `<div class="slabel" style="margin-top:12px">Techniciens disponibles (cliquez pour sélectionner)</div>`;
+    html += techPool.map(e => empCardSelectable(e, 'tech')).join('');
+  }
+
+  poolEl.innerHTML = html;
+  updateCounter();
+}
+
+function empCardSelectable(emp, roleType) {
+  const init = emp.nom.split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+  const sc = Math.round(emp.score);
+  const col = scoreColor(sc);
+  const skills = (emp.competences||'').split(',').slice(0,2).map(s=>`<span class="etag">${s.trim()}</span>`).join('');
+  return `
+    <div class="emp-row selectable" id="pool-${emp.id}" onclick="selectEmp('${emp.id}','${roleType}')">
+      <div class="emp-av ${roleType === 'tl' ? 'tl':'tech'}">${init}</div>
+      <div class="emp-info">
+        <div class="emp-name">${emp.nom}</div>
+        <div class="emp-meta">${emp.ville} · ${emp.expertise} · ${emp.tjm} MAD/j</div>
+        <div class="emp-tags">${skills}<span class="etag">⭐${emp.perf}/5</span></div>
+      </div>
+      <div class="emp-right">
+        <div class="score-num" style="color:${col}">${sc}%</div>
+        <div class="score-bar-w"><div class="score-bar-f" style="width:${Math.min(sc,100)}%;background:${col}"></div></div>
+      </div>
+    </div>`;
+}
+
+function selectEmp(empId, roleType) {
+  if (!manuelMode) return;
+  const nbTech = allCandidats.nbTech;
+
+  if (roleType === 'tl') {
+    // Toggle TL
+    if (manuelTL === empId) {
+      manuelTL = null;
+    } else {
+      manuelTL = empId;
+    }
+  } else {
+    // Toggle tech
+    const idx = manuelTechs.indexOf(empId);
+    if (idx >= 0) {
+      manuelTechs.splice(idx, 1);
+    } else {
+      if (manuelTechs.length >= nbTech) {
+        toast(`⚠️ Maximum ${nbTech} techniciens pour ce projet`, 'ko');
+        return;
+      }
+      manuelTechs.push(empId);
+    }
+  }
+
+  // Re-render pool avec états visuels
+  refreshPoolStyles();
+  updateEquipeManuelle();
+  updateCounter();
+}
+
+function refreshPoolStyles() {
+  // Reset all
+  document.querySelectorAll('.emp-row.selectable').forEach(el => {
+    el.classList.remove('sel-tl','sel-tech','sel-disabled');
+    const badge = el.querySelector('.sel-badge');
+    if (badge) badge.remove();
+  });
+
+  // Marquer TL sélectionné
+  if (manuelTL) {
+    const el = document.getElementById('pool-' + manuelTL);
+    if (el) {
+      el.classList.add('sel-tl');
+      el.insertAdjacentHTML('beforeend','<span class="sel-badge tl">👑 TL</span>');
+    }
+    // Griser les autres TL
+    allCandidats.tl.filter(e => e.id !== manuelTL).forEach(e => {
+      const el2 = document.getElementById('pool-' + e.id);
+      if (el2) el2.classList.add('sel-disabled');
+    });
+  }
+
+  // Marquer techs sélectionnés
+  manuelTechs.forEach((id,i) => {
+    const el = document.getElementById('pool-' + id);
+    if (el) {
+      el.classList.add('sel-tech');
+      el.insertAdjacentHTML('beforeend',`<span class="sel-badge tech">T${i+1}</span>`);
+    }
+  });
+
+  // Griser techs si quota atteint
+  if (manuelTechs.length >= allCandidats.nbTech) {
+    allCandidats.techs.filter(e => !manuelTechs.includes(e.id)).forEach(e => {
+      const el = document.getElementById('pool-' + e.id);
+      if (el) el.classList.add('sel-disabled');
+    });
+  }
+}
+
+function updateCounter() {
+  const nbTech = allCandidats.nbTech || currentResult?.projet?.nb_tech || 0;
+  const el = document.getElementById('manualCounter');
+  const hint = document.getElementById('poolHint');
+
+  el.innerHTML = `
+    <div class="mc-box" style="${manuelTL ? 'border-color:rgba(139,92,246,.4)' : ''}">
+      <span style="color:var(--purple)">👑</span>
+      <span class="mc-num" style="color:${manuelTL?'var(--purple)':'var(--sub)'}">${manuelTL ? '1':'0'}</span>
+      <span style="color:var(--sub);font-size:11px">/ 1 TL</span>
+    </div>
+    <div class="mc-box" style="${manuelTechs.length>0 ? 'border-color:rgba(59,130,246,.4)' : ''}">
+      <span style="color:var(--blue)">👷</span>
+      <span class="mc-num" style="color:${manuelTechs.length>0?'var(--blue)':'var(--sub)'}">${manuelTechs.length}</span>
+      <span style="color:var(--sub);font-size:11px">/ ${nbTech} Techs</span>
+    </div>`;
+
+  const ready = manuelTL && manuelTechs.length === nbTech;
+  hint.textContent = ready
+    ? '✅ Équipe complète — vous pouvez valider'
+    : `Sélectionnez ${manuelTL?'':'1 TL + '}${nbTech - manuelTechs.length} technicien(s)`;
+  hint.style.color = ready ? 'var(--green)' : 'var(--amber)';
+  hint.style.background = ready ? 'var(--green-glow)' : 'var(--amber-glow)';
+}
+
+function updateEquipeManuelle() {
+  // Met à jour l'affichage de l'équipe sélectionnée (section principale)
+  if (!manuelMode) return;
+
+  const tlData = allCandidats.tl?.find(e => e.id === manuelTL);
+  const techsData = manuelTechs.map(id => allCandidats.techs?.find(e => e.id === id)).filter(Boolean);
+
+  document.getElementById('r-tl').innerHTML = tlData
+    ? empCard(tlData, true)
+    : '<div style="color:var(--sub);font-size:12px;padding:8px 0;font-style:italic">Aucun TL sélectionné</div>';
+
+  document.getElementById('r-techs').innerHTML = techsData.length
+    ? techsData.map(e => empCard(e, false)).join('')
+    : '<div style="color:var(--sub);font-size:12px;padding:8px 0;font-style:italic">Aucun technicien sélectionné</div>';
+
+  document.getElementById('r-backups').innerHTML = '';
+  updateFinancesManuelle(tlData, techsData);
+}
+
+function updateFinancesManuelle(tlData, techsData) {
+  if (!currentResult) return;
+  const m = currentResult.finances;
+  const equipe = [tlData, ...techsData].filter(Boolean);
+  if (!equipe.length) return;
+
+  const tjm_total = equipe.reduce((s,e) => s + (e.tjm||0), 0);
+  const nb_jours  = m.nb_jours;
+  const budget    = currentResult.projet.budget;
+  const nb_tech   = currentResult.projet.nb_tech;
+  const cout      = tjm_total * nb_jours;
+  const fact      = budget * (1 + nb_tech) * nb_jours;
+  const marge     = fact > 0 ? Math.round((fact - cout) / fact * 100 * 10) / 10 : 0;
+  const margeColor = marge > 20 ? 'var(--green)' : marge > 0 ? 'var(--amber)' : 'var(--red)';
+
+  document.getElementById('r-fin').innerHTML = `
+    <div class="fin-grid">
+      <div class="fin-box"><div class="fin-val">${tjm_total} MAD</div><div class="fin-lbl">TJM équipe/j</div></div>
+      <div class="fin-box"><div class="fin-val">${nb_jours}j</div><div class="fin-lbl">Durée</div></div>
+      <div class="fin-box"><div class="fin-val" style="color:${margeColor}">${marge}%</div><div class="fin-lbl">Marge</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--sub);text-align:center">
+      Coût équipe estimé : ${cout.toLocaleString()} MAD
+    </div>`;
+}
+</script>
+</body>
+</html>
